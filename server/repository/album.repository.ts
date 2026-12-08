@@ -6,8 +6,21 @@ import { InferCreationAttributes } from 'sequelize'
 class AlbumRepository {
   private readonly TAG = this.constructor.name
 
-  public findByNameAndArtist = async (name: string | null, artistName: string | null): Promise<Album | null> => {
-    return Album.findOne({ where: { name }, include: [{ model: Artist, where: { name: artistName } }] })
+  public findByName = async (
+    name: string | undefined,
+    artistName: string | undefined
+  ): Promise<Album | null> => {
+    if (!name) return null
+
+    return Album.findOne({
+      where: { name },
+      include: [
+        {
+          model: Artist,
+          ...(artistName ? { where: { name: artistName } } : {})
+        }
+      ]
+    })
   }
 
   public update = async (existingAlbum: Album, newAlbum: Partial<InferCreationAttributes<Album>>) => {
@@ -28,17 +41,22 @@ class AlbumRepository {
     }
   }
 
-  public createAlbum = async (name: string | null, artistName: string | null): Promise<Album | null> => {
+  public createAlbum = async (
+    name: string | undefined,
+    artistName: string | undefined,
+    cover: string | null
+  ): Promise<Album | undefined> => {
     if (!name && !artistName) {
-      return null
+      return undefined
     }
-    let album = await this.findByNameAndArtist(name, artistName)
+    let album = await this.findByName(name, artistName)
 
     if (!album) {
       album = Album.build({
-        name: name
+        name: name,
+        cover
       })
-    album = await album.save()
+      album = await album.save()
     }
 
     return album

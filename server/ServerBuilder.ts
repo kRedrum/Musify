@@ -8,8 +8,8 @@ import { ScannerService } from './services/scanner.service'
 import TrackRepository from './repository/track.repository'
 import fs from 'fs'
 import FileMetadataService from './services/file.metadata.service'
-import AlbumService from './services/album.service'
 import AlbumRepository from './repository/album.repository'
+import ItemService from './services/item.service'
 
 export class ServerBuilder {
   private readonly TAG = this.constructor.name
@@ -27,14 +27,14 @@ export class ServerBuilder {
     const albumRepository = new AlbumRepository()
 
     // --> Services
-    const albumService = new AlbumService(albumRepository)
     const fileMetadataService = new FileMetadataService()
     const scannerService = new ScannerService(trackRepository, albumRepository, fileMetadataService)
+    const itemService = new ItemService(albumRepository)
 
     // --> Controllers
-    const libraryController = new ItemController(scannerService)
+    const itemController = new ItemController(scannerService, itemService)
 
-    libraryController.registerRoutes(router)
+    itemController.registerRoutes(router)
 
     this.app.use('/api', router)
     return this
@@ -73,7 +73,8 @@ export class ServerBuilder {
       `${config_path}`,
       `${config_path}/db`,
       `${config_path}/logs`,
-      `${config_path}/certs`
+      `${config_path}/certs`,
+      `${config_path}/metadata`
     ]
     folderToCreate.forEach((folder) => {
       if (!fs.existsSync(folder)) {

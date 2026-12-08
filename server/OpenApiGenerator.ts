@@ -3,7 +3,7 @@ import path from 'path'
 import { OpenAPIRegistry, OpenApiGeneratorV3 } from '@asteasolutions/zod-to-openapi'
 import { logger } from './logger'
 import { version as packageVersion } from './package.json'
-import { ItemUpdateRequestSchema } from './types/track.types'
+import { ItemUpdateRequestSchema } from './types/item.types'
 
 class OpenApiGenerator {
   private readonly TAG = this.constructor.name

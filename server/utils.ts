@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { logger } from './logger'
 import { RequestSchema } from './types/base.types'
 
-export const validateRequest = <T extends RequestSchema> (req: Request, schema: T) => {
+export const validateRequest = <T extends RequestSchema>(req: Request, schema: T) => {
   const validationResult = z.object(schema).safeParse({
     params: req.params,
     query: req.query,
@@ -24,3 +24,10 @@ export const validateRequest = <T extends RequestSchema> (req: Request, schema: 
   return validationResult.data
 }
 
+export const matchRegex = (reg: RegExp, text: string): string | undefined => {
+  if (!reg || !text) {
+    return undefined
+  }
+  const result = text.match(reg)
+  return result ? result[1] : undefined
+}

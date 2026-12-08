@@ -1,9 +1,9 @@
 import AlbumRepository from "../repository/album.repository"
 
-class AlbumService {
+class ItemService {
   constructor (private readonly albumRepository: AlbumRepository) {}
 
   public create() {}
 }
 
-export default AlbumService
+export default ItemService

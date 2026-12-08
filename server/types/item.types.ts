@@ -8,3 +8,7 @@ export const ItemUpdateRequestSchema = {
       .optional()
   })
 }
+
+export const ItemAllRequestSchema = {
+
+}

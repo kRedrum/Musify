@@ -19,7 +19,6 @@ class Database {
       logger.info(`[${this.TAG}]: Connection has been established successfully.`)
     } catch (error) {
       logger.error(`[${this.TAG}]: Unable to connect to the database: ${error}`)
-
       process.exit(1)
     }
   }
@@ -48,6 +47,7 @@ class Database {
     PolicyUser.associate()
     ApiKey.associate()
     Album.associate()
+    Track.asssociate()
     Artist.associate()
   }
 
@@ -66,6 +66,10 @@ class Database {
     }
 
     return this.instance
+  }
+
+  public close() {
+    this.instance?.close()
   }
 
   public async init(dbPath: string): Promise<void> {

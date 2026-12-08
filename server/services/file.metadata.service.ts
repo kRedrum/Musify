@@ -1,8 +1,11 @@
 import { spawn } from 'child_process'
 import fs from 'fs'
+import crypto from 'crypto'
 import path from 'path'
 import { logger } from '../logger'
 import { FileMetadataTags } from '../types/file.type'
+import { trackNumberReg } from '../const'
+import { matchRegex } from '../utils'
 
 class FileMetadataService {
   public readonly TAG = this.constructor.name
@@ -60,29 +63,42 @@ class FileMetadataService {
     })
   }
 
-  private getFormatTag = (key: string, probedData: any): string | null => {
-    const tags = probedData?.format?.tags ?? {}
+  public extractCoverArt = (filePath: string, outputPath: string): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const args = ['-v', 'error', '-y', '-i', filePath, '-map', '0:v:0', '-frames:v', '1']
+      const cmd = spawn('ffmpeg', [...args, outputPath])
+
+      cmd.on('close', () => {
+        logger.debug(`[${this.TAG}]: Cover art extracted successfully`)
+        resolve(outputPath)
+      })
+      cmd.on('error', (err) => {
+        logger.error(`${this.TAG}: Error on extracting cover art: ${filePath}`)
+        reject(err)
+      })
+    })
+  }
+
+  private getFormatTag = (key: string, probedData: any): string | undefined => {
+    const tags = probedData?.format?.tags
+    if (!tags) {
+      return undefined
+    }
     const tagKey = Object.keys(tags).find((tagKey) => tagKey.toLowerCase() === key.toLowerCase())
     const tagValue = tagKey && tags[tagKey]
     if (!tagValue) {
-      logger.debug(
-        `[${this.TAG}]: Tag '${key}' not found in format tags, available tags: ${Object.keys(tags).join(', ')}`
-      )
-      return null
+      return undefined
     }
     return tagValue
   }
 
-  public calculateBitrate = (): number => {
-    return 0
-    // grep from format
-    // or calculate from embeded data
-  }
-
-  public getAlbumImage = (filePath: string) => {
-   // grep image from embeded data
-   // if no image grep it from path
-   // where should i save it if it comes with ffmpeg
+  public saveCoverArt = async (filepath: string): Promise<string | null> => {
+    const hash = crypto.createHash('md5').update(filepath).digest('hex')
+    const metadataPath = path.join(global.config_path, 'metadata')
+    const coverPath = path.join(metadataPath, hash)
+    fs.mkdirSync(coverPath, { recursive: true })
+    const cover = await this.extractCoverArt(filepath, path.join(coverPath, 'cover.jpg'))
+    return cover
   }
 
   public async getFileMetadata(filePath: string): Promise<FileMetadataTags | null> {
@@ -103,21 +119,29 @@ class FileMetadataService {
       return null
     }
 
-    return {
-      format_tag_album_name: this.getFormatTag('album', probeData) || null,
-      format_tag_album_artist: this.getFormatTag('album_artist', probeData) || null,
+    if (probeData.format.tags) {
+      logger.debug(`[${this.TAG}]: Available tags: ${Object.keys(probeData.format.tags || []).join(', ')}`)
+    }
+
+    const format_tag_track = this.getFormatTag('track', probeData)
+
+    const metadata = {
+      format_tag_album_name: this.getFormatTag('album', probeData),
+      format_tag_album_artist: this.getFormatTag('album_artist', probeData),
       format_tag_composer: this.getFormatTag('composer', probeData),
       format_tag_title: this.getFormatTag('title', probeData),
       format_tag_genre: this.getFormatTag('genre', probeData),
-      format_tag_date: parseInt(this.getFormatTag('date', probeData) || '', 10) || null,
-      format_tag_track: parseInt(this.getFormatTag('track', probeData) || '', 10) || null,
-      format_tag_tracktotal: parseInt(this.getFormatTag('tracktotal', probeData) || '', 10) || null,
-      format_tag_disc: parseInt(this.getFormatTag('disc', probeData) || '', 10) || null,
-      format_tag_disctotal: parseInt(this.getFormatTag('disctotal', probeData) || '', 10) || null,
+      format_tag_date: this.getFormatTag('date', probeData),
+      format_tag_track: format_tag_track && matchRegex(trackNumberReg, format_tag_track),
+      format_tag_tracktotal: this.getFormatTag('tracktotal', probeData),
+      format_tag_disc: this.getFormatTag('disc', probeData),
+      format_tag_disctotal: this.getFormatTag('disctotal', probeData),
       format_name: probeData.format.format_name || null,
-      duration: Math.round(Number(probeData.format.duration)),
-      bitrate: Number(probeData.format.bit_rate) || this.calculateBitrate()
+      duration: probeData.format.duration,
+      bitrate: probeData.format.bit_rate
     }
+
+    return metadata
   }
 }
 

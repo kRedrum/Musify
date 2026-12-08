@@ -10,6 +10,8 @@ const main = async () => {
   const config = process.env.CONFIG_PATH || './config'
   const clientDistPath = path.resolve(__dirname, '../client/build')
 
+  globalThis.config_path = config
+
   const server = new ServerBuilder()
     .addRealIP()
     .createAppPaths(config)

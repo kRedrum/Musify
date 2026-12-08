@@ -27,7 +27,6 @@ export class Track extends Model<InferAttributes<Track>, InferCreationAttributes
   declare name: string | null
   declare format: string | null
   declare inode: number | null
-  declare rel_path: CreationOptional<string | null>
   declare atime: CreationOptional<Date | null>
   declare ctime: CreationOptional<Date | null>
   declare mtime: CreationOptional<Date | null>
@@ -70,11 +69,6 @@ export class Track extends Model<InferAttributes<Track>, InferCreationAttributes
           type: DataTypes.STRING,
           allowNull: false,
           comment: 'Absolute filesystem path for the track'
-        },
-        rel_path: {
-          type: DataTypes.STRING,
-          allowNull: true,
-          comment: 'Path relative to the configured media root'
         },
         atime: {
           type: DataTypes.DATE,
