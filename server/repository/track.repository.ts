@@ -1,30 +1,33 @@
-import { Attributes, InferAttributes, InferCreationAttributes, Op } from 'sequelize'
+import { Repository, UpdateResult } from 'typeorm'
 import { logger } from '../logger'
 import { Track } from '../models/Track'
-import { Album } from '../models/Album'
 
-class TrackRepository {
+class TrackRepository extends Repository<Track> {
   private readonly TAG = this.constructor.name
 
-  constructor() {}
-
   public getAllTracks = async (): Promise<Track[]> => {
-    return Track.findAll({ include: [{ model: Album }] })
+    return this.find({ relations: { album: true } })
   }
 
-  public create = async (track: InferCreationAttributes<Track, { omit: 'id' }>): Promise<Track> => {
-    return Track.create(track)
+  public createTrack = async (track: Partial<Track>): Promise<Track> => {
+    return this.save(this.create(track))
   }
 
-  public updateTracksMissingIds = async (idsToKeep: string[]): Promise<[number]> => {
-    return Track.update({ isMissing: true }, { where: { id: { [Op.notIn]: idsToKeep } } })
+  public updateTracksMissingIds = async (idsToKeep: string[]): Promise<UpdateResult> => {
+    const qb = this.createQueryBuilder('track').update(Track).set({ isMissing: true })
+
+    if (idsToKeep.length > 0) {
+      qb.where('id NOT IN (:...idsToKeep)', { idsToKeep })
+    }
+
+    return qb.execute()
   }
 
-  public update = async (
+  public updateTrack = async (
     existingTrack: Track,
-    newTrack: Partial<InferCreationAttributes<Track>>
+    newTrack: Partial<Track>
   ): Promise<void> => {
-    const updatedFields = []
+    const updatedFields: string[] = []
 
     if (newTrack.name && existingTrack.name !== newTrack.name) {
       existingTrack.name = newTrack.name
@@ -71,25 +74,25 @@ class TrackRepository {
 
     if (newTrack.mtime && existingTrack.mtime?.valueOf() !== newTrack.mtime.valueOf()) {
       logger.info(`[${this.TAG}]: file mtime has changed, updating track`)
-      existingTrack.mtime = newTrack.mtime
+      existingTrack.mtime = newTrack.mtime as Date
       updatedFields.push('mtime')
     }
 
     if (newTrack.atime && existingTrack.atime?.valueOf() !== newTrack.atime.valueOf()) {
       logger.info(`[${this.TAG}]: file atime has changed, updating track`)
-      existingTrack.atime = newTrack.atime
+      existingTrack.atime = newTrack.atime as Date
       updatedFields.push('atime')
     }
 
     if (newTrack.ctime && existingTrack.ctime?.valueOf() !== newTrack.ctime.valueOf()) {
       logger.info(`[${this.TAG}]: file ctime has changed, updating track`)
-      existingTrack.ctime = newTrack.ctime
+      existingTrack.ctime = newTrack.ctime as Date
       updatedFields.push('ctime')
     }
 
     if (updatedFields.length > 0) {
       logger.debug(`[${this.TAG}]: Updated fields: ${updatedFields.join(', ')}`)
-      await existingTrack.save()
+      await this.save(existingTrack)
     } else {
       logger.debug(`[${this.TAG}]: No fields updated for track: ${existingTrack.path}`)
     }

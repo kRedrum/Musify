@@ -1,66 +1,42 @@
+import 'reflect-metadata'
 import path from 'path'
-import { QueryTypes, Sequelize, ModelStatic, Model } from 'sequelize'
+import { DataSource, EntityTarget, ObjectLiteral, Repository } from 'typeorm'
 import { logger } from './logger'
-import { Album, ApiKey, Artist, Policy, PolicyUser, Track, User } from './models'
+import { Album, ApiKey, Artist, Policy, PolicyUser, Tag, Track, User } from './models'
 
 class Database {
   private readonly TAG = this.constructor.name
-  private instance: Sequelize | null = null
+  private instance: DataSource | null = null
 
   constructor() {}
 
-  private async check(): Promise<void> {
+  private async initialize(): Promise<void> {
     if (!this.instance) {
       throw new Error('Database has not been initialized')
     }
 
+    if (this.instance.isInitialized) {
+      return
+    }
+
     try {
-      await this.instance.authenticate()
-      logger.info(`[${this.TAG}]: Connection has been established successfully.`)
-    } catch (error) {
-      logger.error(`[${this.TAG}]: Unable to connect to the database: ${error}`)
+      await this.instance.initialize()
+      logger.debug(`[${this.TAG}]: Data source is initialized`)
+    } catch (err) {
+      logger.error(`[${this.TAG}]: Data source error occurred during initialization: ${err}`)
       process.exit(1)
     }
   }
 
-  private defineModels(): void {
-    if (!this.instance) {
+  public getRepository<Entity extends ObjectLiteral>(entity: EntityTarget<Entity>): Repository<Entity> {
+    if (!this.instance?.isInitialized) {
       throw new Error('Database has not been initialized')
     }
 
-    Policy.initialize(this.instance)
-    User.initialize(this.instance)
-    PolicyUser.initialize(this.instance)
-    ApiKey.initialize(this.instance)
-    Track.initialize(this.instance)
-    Album.initialize(this.instance)
-    Artist.initialize(this.instance)
+    return this.instance.getRepository(entity)
   }
 
-  private associateModels(): void {
-    if (!this.instance) {
-      throw new Error('Database has not been initialized')
-    }
-
-    Policy.associate()
-    User.associate()
-    PolicyUser.associate()
-    ApiKey.associate()
-    Album.associate()
-    Track.asssociate()
-    Artist.associate()
-  }
-
-  public getModel(name: string): ModelStatic<Model> | null {
-    if (!this.instance?.isDefined(name)) {
-      logger.error(`[${this.TAG}]: ${name} model is not defined`)
-      return null
-    }
-
-    return this.instance.model(name)
-  }
-
-  public get sequelize(): Sequelize {
+  public getInstance(): DataSource {
     if (!this.instance) {
       throw new Error('Database has not been initialized')
     }
@@ -68,29 +44,22 @@ class Database {
     return this.instance
   }
 
-  public close() {
-    this.instance?.close()
+  public async close(): Promise<void> {
+    if (this.instance?.isInitialized) {
+      await this.instance.destroy()
+    }
   }
 
-  public async init(dbPath: string): Promise<void> {
+  public async setup(dbPath: string): Promise<void> {
+    this.instance = new DataSource({
+      database: path.join(dbPath, 'musify.sqlite'),
+      type: 'sqlite',
+      entities: [Album, ApiKey, Artist, Policy, PolicyUser, Tag, Track, User]
+    })
 
-    try {
-      this.instance = new Sequelize({
-        dialect: 'sqlite',
-        storage: path.join(dbPath, 'musify.sqlite'),
-        logging: (msg) => logger.debug(msg)
-      })
-    } catch (error) {
-      logger.error(`[${this.TAG}]: Error occurred while creating database file: ${error}`)
-
-      process.exit(1)
-    }
-
-    await this.check()
-    this.defineModels()
-    this.associateModels()
-    await this.sequelize.sync()
-    logger.info(`[${this.TAG}]: Database models are synchronized.`)
+    await this.initialize()
+    await this.instance.synchronize()
+    logger.info(`[${this.TAG}]: Database entities are synchronized.`)
   }
 }
 

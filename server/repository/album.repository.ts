@@ -1,9 +1,8 @@
 import { Album } from '../models/Album'
-import { Artist } from '../models/Artist'
 import { logger } from '../logger'
-import { InferCreationAttributes } from 'sequelize'
+import { Repository } from 'typeorm'
 
-class AlbumRepository {
+class AlbumRepository extends Repository<Album> {
   private readonly TAG = this.constructor.name
 
   public findByName = async (
@@ -12,18 +11,18 @@ class AlbumRepository {
   ): Promise<Album | null> => {
     if (!name) return null
 
-    return Album.findOne({
-      where: { name },
-      include: [
-        {
-          model: Artist,
-          ...(artistName ? { where: { name: artistName } } : {})
-        }
-      ]
-    })
+    const qb = this.createQueryBuilder('album')
+      .leftJoinAndSelect('album.artist', 'artist')
+      .where('album.name = :name', { name })
+
+    if (artistName) {
+      qb.andWhere('artist.name = :artistName', { artistName })
+    }
+
+    return qb.getOne()
   }
 
-  public update = async (existingAlbum: Album, newAlbum: Partial<InferCreationAttributes<Album>>) => {
+  public updateAlbum = async (existingAlbum: Album, newAlbum: Partial<Album>): Promise<void> => {
     const updatedFields: string[] = []
 
     if (newAlbum?.genre && existingAlbum.genre !== newAlbum.genre) {
@@ -36,7 +35,7 @@ class AlbumRepository {
     }
 
     if (updatedFields.length > 0) {
-      await existingAlbum.save()
+      await this.save(existingAlbum)
       logger.info(`[${this.TAG}]: Updated album metadata: ${updatedFields.join(', ')}`)
     }
   }
@@ -52,14 +51,15 @@ class AlbumRepository {
     let album = await this.findByName(name, artistName)
 
     if (!album) {
-      album = Album.build({
-        name: name,
-        cover
-      })
-      album = await album.save()
+      album = await this.save(
+        this.create({
+          name: name ?? null,
+          cover
+        })
+      )
     }
 
-    return album
+    return album ?? undefined
   }
 }
 

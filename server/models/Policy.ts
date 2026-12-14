@@ -1,46 +1,17 @@
-import {
-  CreationOptional,
-  DataTypes,
-  InferAttributes,
-  InferCreationAttributes,
-  Model,
-  Sequelize
-} from 'sequelize'
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from 'typeorm'
+import { PolicyUser } from './PolicyUser'
 
-export class Policy extends Model<InferAttributes<Policy>, InferCreationAttributes<Policy>> {
-  declare id: CreationOptional<string>
-  declare name: string
-  declare description: CreationOptional<string | null>
+@Entity({ name: 'Policies' })
+export class Policy {
+  @PrimaryGeneratedColumn('uuid')
+  id!: string
 
-  public static initialize(sequelize: Sequelize): void {
-    Policy.init(
-      {
-        id: {
-          type: DataTypes.UUID,
-          defaultValue: DataTypes.UUIDV4,
-          primaryKey: true
-        },
-        name: {
-          type: DataTypes.STRING,
-          allowNull: false
-        },
-        description: {
-          type: DataTypes.STRING,
-          allowNull: true
-        }
-      },
-      {
-        sequelize,
-        modelName: 'Policy',
-        tableName: 'Policies',
-        updatedAt: false,
-        createdAt: false,
-        timestamps: false
-      }
-    )
-  }
+  @Column({ type: 'varchar', nullable: false })
+  name!: string
 
-  public static associate(): void {
-    // Associations can be added here when needed.
-  }
+  @Column({ type: 'varchar', nullable: true })
+  description!: string | null
+
+  @OneToMany(() => PolicyUser, (policyUser) => policyUser.policy)
+  policyUsers?: PolicyUser[]
 }

@@ -1,19 +1,22 @@
 import { Request, Response, Router } from 'express'
 import fs from 'fs'
-import { logger } from '../logger'
 import { ScannerService } from '../services/scanner.service'
-import { ItemAllRequestSchema, ItemUpdateRequestSchema } from '../types/item.types'
+import { ItemUpdateRequestSchema } from '../types/item.types'
 import { validateRequest } from '../utils'
 import { Errors } from '../const'
+import ItemService from '../services/item.service'
 
 export class ItemController {
   private readonly TAG = this.constructor.name
 
-  constructor(private readonly scannerService: ScannerService, private readonly itemService: ItemService) {}
+  constructor(
+    private readonly scannerService: ScannerService,
+    private readonly itemService: ItemService
+  ) {}
 
   public registerRoutes(router: Router): void {
     router.post(`/items/scan`, this.scan)
-    router.get('/items', this.getAllItems)
+    router.get('/items', this.getAllTracks)
   }
 
   private scan = async (req: Request, res: Response): Promise<Response> => {
@@ -35,8 +38,9 @@ export class ItemController {
     return res.status(200)
   }
 
-  private getAllItems = async (req: Request, res: Response): Promise<Response> => {
-
+  private getAllTracks = async (req: Request, res: Response): Promise<Response> => {
+    const data = await this.itemService.list()
+    // pagination
     return res.status(200).json()
   }
 

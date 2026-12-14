@@ -7,9 +7,12 @@ import { ItemController } from './controllers/item.controller'
 import { ScannerService } from './services/scanner.service'
 import TrackRepository from './repository/track.repository'
 import fs from 'fs'
+import path from 'path'
+import Database from './Database'
 import FileMetadataService from './services/file.metadata.service'
 import AlbumRepository from './repository/album.repository'
 import ItemService from './services/item.service'
+import { Album, Track } from './models'
 
 export class ServerBuilder {
   private readonly TAG = this.constructor.name
@@ -21,10 +24,11 @@ export class ServerBuilder {
 
   public configureApplication(): ServerBuilder {
     const router = this.app.router
+    const dbInstance = Database.getInstance()
 
     // --> Repositories
-    const trackRepository = new TrackRepository()
-    const albumRepository = new AlbumRepository()
+    const trackRepository = new TrackRepository(Track, dbInstance.manager)
+    const albumRepository = new AlbumRepository(Album, dbInstance.manager)
 
     // --> Services
     const fileMetadataService = new FileMetadataService()
@@ -88,6 +92,11 @@ export class ServerBuilder {
   public addSecurityHeaders(trustProxy: boolean): ServerBuilder {
     this.app.use(helmet())
     this.app.set('trust proxy', trustProxy)
+    return this
+  }
+
+  public async initializeDatabase(configPath: string): Promise<ServerBuilder> {
+    await Database.setup(path.join(configPath, 'db'))
     return this
   }
 

@@ -1,127 +1,50 @@
-import {
-  DataTypes,
-  InferAttributes,
-  InferCreationAttributes,
-  CreationOptional,
-  Model,
-  NonAttribute,
-  Sequelize,
-  HasManyGetAssociationsMixin,
-  HasManyAddAssociationMixin,
-  HasManyAddAssociationsMixin,
-  HasManySetAssociationsMixin,
-  HasManyRemoveAssociationMixin,
-  HasManyRemoveAssociationsMixin,
-  HasManyHasAssociationMixin,
-  HasManyHasAssociationsMixin,
-  HasManyCountAssociationsMixin,
-  HasManyCreateAssociationMixin,
-  Association
-} from 'sequelize'
+import { Column, Entity, Index, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm'
 import { Track } from './Track'
 import { Artist } from './Artist'
 
-export class Album extends Model<InferAttributes<Album>, InferCreationAttributes<Album>> {
-  declare id: CreationOptional<string>
-  declare title: CreationOptional<string>
-  declare name: string | null
-  declare cover: CreationOptional<string | null>
-  declare length: CreationOptional<number>
-  declare format: CreationOptional<string | null>
-  declare language: CreationOptional<string | null>
-  declare disctotal: CreationOptional<number | null>
-  declare genre: CreationOptional<string | null>
-  declare released_at: CreationOptional<string | Date | null>
-  declare type: CreationOptional<string>
+@Entity({ name: 'Albums' })
+@Index(['name', 'artistId'], { unique: true })
+export class Album {
+  @PrimaryGeneratedColumn('uuid')
+  id!: string
 
-  declare getArtist: HasManyGetAssociationsMixin<Artist>
-  declare addArtist: HasManyAddAssociationMixin<Artist, number>
-  declare addArtists: HasManyAddAssociationsMixin<Artist, number>
-  declare setArtist: HasManySetAssociationsMixin<Artist, number>
-  declare removeArtist: HasManyRemoveAssociationMixin<Artist, number>
-  declare removeArtists: HasManyRemoveAssociationsMixin<Artist, number>
-  declare hasArtist: HasManyHasAssociationMixin<Artist, number>
-  declare hasArtists: HasManyHasAssociationsMixin<Artist, number>
-  declare countArtist: HasManyCountAssociationsMixin
-  declare createArtist: HasManyCreateAssociationMixin<Artist, 'id'>
+  @Column({ type: 'varchar', nullable: true, comment: 'Display title for the album entry' })
+  title!: string | null
 
-  declare artist?: NonAttribute<Artist>
+  @Column({ type: 'varchar', nullable: true })
+  name!: string | null
 
-  declare static associations: {
-    artist: Association<Album, Artist>
-  }
+  @Column({ type: 'varchar', nullable: true })
+  cover!: string | null
 
-  public static initialize(sequelize: Sequelize): void {
-    Album.init(
-      {
-        id: {
-          type: DataTypes.UUID,
-          defaultValue: DataTypes.UUIDV4,
-          primaryKey: true
-        },
-        title: {
-          type: DataTypes.STRING,
-          allowNull: true,
-          comment: 'Display title for the album entry'
-        },
-        name: {
-          type: DataTypes.STRING,
-          allowNull: true
-        },
-        cover: {
-          type: DataTypes.STRING,
-          allowNull: true
-        },
-        length: {
-          type: DataTypes.INTEGER,
-          allowNull: false,
-          defaultValue: 0
-        },
-        format: {
-          type: DataTypes.STRING,
-          allowNull: true,
-          comment: 'Digital, CD, Vinyl FLAC'
-        },
-        language: {
-          type: DataTypes.STRING,
-          allowNull: true
-        },
-        disctotal: {
-          type: DataTypes.INTEGER,
-          allowNull: true
-        },
-        genre: {
-          type: DataTypes.STRING,
-          allowNull: true
-        },
-        released_at: {
-          type: DataTypes.DATEONLY,
-          allowNull: true
-        },
-        type: {
-          type: DataTypes.STRING,
-          allowNull: false,
-          comment: 'Album, EP',
-          defaultValue: 'Album'
-        }
-      },
-      {
-        sequelize,
-        modelName: 'Album',
-        tableName: 'Albums',
-        timestamps: false,
-        indexes: [
-          {
-            fields: ['name', 'ArtistId'],
-            unique: true
-          }
-        ]
-      }
-    )
-  }
+  @Column({ type: 'integer', nullable: false, default: 0 })
+  length!: number
 
-  public static associate(): void {
-    Album.belongsTo(Artist)
-    Album.hasMany(Track)
-  }
+  @Column({ type: 'varchar', nullable: true, comment: 'Digital, CD, Vinyl FLAC' })
+  format!: string | null
+
+  @Column({ type: 'varchar', nullable: true })
+  language!: string | null
+
+  @Column({ type: 'integer', nullable: true })
+  disctotal!: number | null
+
+  @Column({ type: 'varchar', nullable: true })
+  genre!: string | null
+
+  @Column({ type: 'date', nullable: true })
+  released_at!: string | Date | null
+
+  @Column({ type: 'varchar', nullable: false, default: 'Album', comment: 'Album, EP' })
+  type!: string
+
+  @Column({ name: 'ArtistId', type: 'uuid', nullable: true })
+  artistId!: string | null
+
+  @ManyToOne(() => Artist, (artist) => artist.albums, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'ArtistId' })
+  artist?: Artist | null
+
+  @OneToMany(() => Track, (track) => track.album)
+  tracks?: Track[]
 }

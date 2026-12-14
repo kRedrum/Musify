@@ -49,7 +49,7 @@ class Server {
   }
 
   public async initializeDatabase(configPath: string): Promise<void> {
-    return Database.init(path.join(configPath, 'db'))
+    return Database.setup(path.join(configPath, 'db'))
   }
 }
 

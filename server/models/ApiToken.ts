@@ -1,61 +1,28 @@
 import {
-  DataTypes,
-  ForeignKey,
-  InferAttributes,
-  InferCreationAttributes,
-  CreationOptional,
-  Model,
-  Sequelize,
-  Association,
-  NonAttribute
-} from 'sequelize'
+  Column,
+  CreateDateColumn,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn
+} from 'typeorm'
 import { User } from './User'
 
-export class ApiKey extends Model<InferAttributes<ApiKey>, InferCreationAttributes<ApiKey>> {
-  declare id: CreationOptional<string>
-  declare name: string
-  declare created_at: CreationOptional<Date>
-  declare duration: number | null
+@Entity({ name: 'ApiKeys' })
+export class ApiKey {
+  @PrimaryGeneratedColumn('uuid')
+  id!: string
 
-  declare users?: NonAttribute<User[]>
+  @Column({ type: 'varchar', nullable: false })
+  name!: string
 
-  declare static associations: {
-    users: Association<ApiKey, User>
-  }
+  @CreateDateColumn({ name: 'created_at', type: 'datetime' })
+  created_at!: Date
 
-  public static initialize(sequelize: Sequelize): void {
-    ApiKey.init(
-      {
-        id: {
-          type: DataTypes.UUID,
-          defaultValue: DataTypes.UUIDV4,
-          primaryKey: true
-        },
-        name: {
-          type: DataTypes.STRING,
-          allowNull: false
-        },
-        created_at: {
-          type: DataTypes.DATE,
-          allowNull: false,
-          defaultValue: DataTypes.NOW
-        },
-        duration: {
-          type: DataTypes.DATE,
-          allowNull: true
-        }
-      },
-      {
-        sequelize,
-        modelName: 'ApiKey',
-        tableName: 'ApiKeys',
-        updatedAt: false,
-        timestamps: false
-      }
-    )
-  }
+  @Column({ type: 'datetime', nullable: true })
+  duration!: Date | null
 
-  public static associate(): void {
-    ApiKey.belongsTo(User)
-  }
+  @ManyToOne(() => User, (user) => user.apiKeys, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'UserId' })
+  user?: User | null
 }

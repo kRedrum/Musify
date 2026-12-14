@@ -1,13 +1,12 @@
-import { supportedAudioGlobs } from '../const.ts'
+import { supportedAudioGlobs } from '../const'
 import { fdir } from 'fdir'
-import { logger } from '../logger.ts'
-import { Track } from '../models/Track.ts'
+import { logger } from '../logger'
+import { Track } from '../models/Track'
 import fs from 'fs/promises'
 import path from 'path'
-import TrackRepository from '../repository/track.repository.ts'
-import FileMetadataService from './file.metadata.service.ts'
-import AlbumRepository from '../repository/album.repository.ts'
-import { InferCreationAttributes } from 'sequelize'
+import TrackRepository from '../repository/track.repository'
+import FileMetadataService from './file.metadata.service'
+import AlbumRepository from '../repository/album.repository'
 
 export class ScannerService {
   private readonly TAG = this.constructor.name
@@ -60,7 +59,7 @@ export class ScannerService {
           )
 
         }
-        const trackFields: InferCreationAttributes<Track, { omit: 'id' }> = {
+        const trackFields: Partial<Track> = {
           path: filePath,
           name: path.basename(filePath),
           inode: fileStat.ino,
@@ -71,7 +70,7 @@ export class ScannerService {
           format: path.extname(filePath),
           bitrate: parseInt(fileMetadata?.bitrate || '', 10) || null,
           duration: parseInt(fileMetadata?.duration || '', 10) || null,
-          num: parseInt(fileMetadata?.format_tag_disc || '', 10),
+          num: parseInt(fileMetadata?.format_tag_disc || '', 10) || null,
           isMissing: false
         }
 
@@ -90,7 +89,7 @@ export class ScannerService {
           })
           if (existingLibraryMatch) {
             foundLibraryItems.add(existingLibraryMatch.id)
-            await this.trackRepository.update(existingLibraryMatch, trackFields)
+            await this.trackRepository.updateTrack(existingLibraryMatch, trackFields)
           }
         } else {
           const createdTrack = await this.trackRepository.create(trackFields)

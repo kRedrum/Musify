@@ -1,46 +1,20 @@
-import { DataTypes, ForeignKey, InferAttributes, InferCreationAttributes, Model, Sequelize } from 'sequelize'
+import { Entity, JoinColumn, ManyToOne, PrimaryColumn } from 'typeorm'
 import { User } from './User'
 import { Policy } from './Policy'
 
-export class PolicyUser extends Model<InferAttributes<PolicyUser>, InferCreationAttributes<PolicyUser>> {
-  declare user_id: ForeignKey<User['id']>
-  declare policy_id: ForeignKey<Policy['id']>
+@Entity({ name: 'Users_Policies' })
+export class PolicyUser {
+  @PrimaryColumn({ type: 'uuid' })
+  user_id!: string
 
-  public static initialize(sequelize: Sequelize): void {
-    PolicyUser.init(
-      {
-        user_id: {
-          type: DataTypes.UUID,
-          references: {
-            model: User,
-            key: 'id'
-          }
-        },
-        policy_id: {
-          type: DataTypes.UUID,
-          references: {
-            model: Policy,
-            key: 'id'
-          }
-        }
-      },
-      {
-        sequelize,
-        modelName: 'PolicyUser',
-        tableName: 'Users_Policies',
-        timestamps: false,
-        updatedAt: false
-      }
-    )
-  }
+  @PrimaryColumn({ type: 'uuid' })
+  policy_id!: string
 
-  public static associate(): void {
-    User.belongsToMany(Policy, {
-      through: PolicyUser
-    })
+  @ManyToOne(() => User, (user) => user.policyUsers, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'user_id' })
+  user?: User
 
-    Policy.belongsToMany(User, {
-      through: PolicyUser
-    })
-  }
+  @ManyToOne(() => Policy, (policy) => policy.policyUsers, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'policy_id' })
+  policy?: Policy
 }
